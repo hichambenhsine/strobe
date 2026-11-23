@@ -7,6 +7,7 @@ import org.springframework.beans.factory.DisposableBean;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.io.IOException;
+import java.time.Duration;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
@@ -23,17 +24,17 @@ import java.util.concurrent.TimeUnit;
  */
 public class StrobeServletMetricsStreamService implements DisposableBean {
 
-    private static final long SAMPLE_INTERVAL_SECONDS = 2L;
-
     private static final Logger log = LoggerFactory.getLogger(StrobeServletMetricsStreamService.class);
 
     private final StrobeMetricsCollector metricsCollector;
+    private final long sampleIntervalMs;
     private final Set<SseEmitter> activeEmitters = ConcurrentHashMap.newKeySet();
     private final ScheduledExecutorService scheduler;
     private ScheduledFuture<?> scheduledTask;
 
-    public StrobeServletMetricsStreamService(StrobeMetricsCollector metricsCollector) {
+    public StrobeServletMetricsStreamService(StrobeMetricsCollector metricsCollector, Duration sampleInterval) {
         this.metricsCollector = metricsCollector;
+        this.sampleIntervalMs = sampleInterval.toMillis();
         this.scheduler = Executors.newSingleThreadScheduledExecutor(runnable -> {
             Thread thread = new Thread(runnable, "strobe-mvc-metrics-sampler");
             thread.setDaemon(true);
@@ -75,9 +76,9 @@ public class StrobeServletMetricsStreamService implements DisposableBean {
         if ((scheduledTask == null || scheduledTask.isCancelled()) && !activeEmitters.isEmpty()) {
             scheduledTask = scheduler.scheduleAtFixedRate(
                     this::broadcastTick,
-                    SAMPLE_INTERVAL_SECONDS,
-                    SAMPLE_INTERVAL_SECONDS,
-                    TimeUnit.SECONDS
+                    sampleIntervalMs,
+                    sampleIntervalMs,
+                    TimeUnit.MILLISECONDS
             );
         }
     }
