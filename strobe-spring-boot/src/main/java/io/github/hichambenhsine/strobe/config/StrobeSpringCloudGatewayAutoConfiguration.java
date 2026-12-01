@@ -4,6 +4,7 @@ import io.github.hichambenhsine.strobe.capability.SpringCloudGatewayCapabilityCo
 import io.github.hichambenhsine.strobe.controller.StrobeRouteController;
 import io.github.hichambenhsine.strobe.gateway.StrobeRouteDefinitionLocator;
 import io.github.hichambenhsine.strobe.service.StrobeRouteService;
+import io.github.hichambenhsine.strobe.service.StrobeWriteGuard;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
@@ -55,8 +56,8 @@ public class StrobeSpringCloudGatewayAutoConfiguration {
      */
     @Bean
     @ConditionalOnMissingBean
-    public StrobeRouteController strobeRouteController(StrobeRouteService strobeRouteService) {
-        return new StrobeRouteController(strobeRouteService);
+    public StrobeRouteController strobeRouteController(StrobeRouteService strobeRouteService, StrobeWriteGuard writeGuard) {
+        return new StrobeRouteController(strobeRouteService, writeGuard);
     }
 
     /**

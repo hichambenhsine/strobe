@@ -1,9 +1,12 @@
 package io.github.hichambenhsine.strobe.config;
 
 import io.github.hichambenhsine.strobe.capability.ActuatorCapabilityContributor;
+import io.github.hichambenhsine.strobe.capability.CoreCapabilityContributor;
+import io.github.hichambenhsine.strobe.controller.StrobeExceptionHandler;
 import io.github.hichambenhsine.strobe.controller.StrobeMetadataController;
 import io.github.hichambenhsine.strobe.controller.StrobePingController;
 import io.github.hichambenhsine.strobe.service.StrobeMetadataService;
+import io.github.hichambenhsine.strobe.service.StrobeWriteGuard;
 import io.github.hichambenhsine.strobe.spi.StrobeCapabilityContributor;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
@@ -92,5 +95,23 @@ public class StrobeAutoConfiguration {
     @ConditionalOnMissingBean
     public StrobeMetadataController strobeMetadataController(StrobeMetadataService strobeMetadataService) {
         return new StrobeMetadataController(strobeMetadataService);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    public StrobeWriteGuard strobeWriteGuard(StrobeProperties properties) {
+        return new StrobeWriteGuard(properties);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    public StrobeExceptionHandler strobeExceptionHandler() {
+        return new StrobeExceptionHandler();
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    public CoreCapabilityContributor coreCapabilityContributor(StrobeProperties properties) {
+        return new CoreCapabilityContributor(properties);
     }
 }

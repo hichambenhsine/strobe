@@ -3,6 +3,7 @@ package io.github.hichambenhsine.strobe.config;
 import io.github.hichambenhsine.strobe.capability.Resilience4jCapabilityContributor;
 import io.github.hichambenhsine.strobe.controller.StrobeResilienceController;
 import io.github.hichambenhsine.strobe.service.StrobeResilienceService;
+import io.github.hichambenhsine.strobe.service.StrobeWriteGuard;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
@@ -54,8 +55,8 @@ public class StrobeResilience4jAutoConfiguration {
      */
     @Bean
     @ConditionalOnMissingBean
-    public StrobeResilienceController strobeResilienceController(StrobeResilienceService resilienceService) {
-        return new StrobeResilienceController(resilienceService);
+    public StrobeResilienceController strobeResilienceController(StrobeResilienceService resilienceService, StrobeWriteGuard writeGuard) {
+        return new StrobeResilienceController(resilienceService, writeGuard);
     }
 
     /**

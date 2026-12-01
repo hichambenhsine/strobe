@@ -3,12 +3,7 @@ package io.github.hichambenhsine.strobe.config;
 import io.github.hichambenhsine.strobe.capability.RedisCapabilityContributor;
 import io.github.hichambenhsine.strobe.controller.StrobeCacheController;
 import io.github.hichambenhsine.strobe.controller.StrobeReactiveCacheController;
-import io.github.hichambenhsine.strobe.service.RedisPayloadSanitizer;
-import io.github.hichambenhsine.strobe.service.StrobeCacheService;
-import io.github.hichambenhsine.strobe.service.StrobeCacheValidator;
-import io.github.hichambenhsine.strobe.service.StrobeReactiveCacheService;
-import io.github.hichambenhsine.strobe.service.StrobeReactiveRedisService;
-import io.github.hichambenhsine.strobe.service.StrobeRedisService;
+import io.github.hichambenhsine.strobe.service.*;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
@@ -78,8 +73,8 @@ public class StrobeRedisAutoConfiguration {
 
         @Bean
         @ConditionalOnMissingBean
-        public StrobeCacheController strobeCacheController(StrobeCacheService cacheService) {
-            return new StrobeCacheController(cacheService);
+        public StrobeCacheController strobeCacheController(StrobeCacheService cacheService, StrobeWriteGuard writeGuard) {
+            return new StrobeCacheController(cacheService, writeGuard);
         }
     }
 
@@ -102,8 +97,8 @@ public class StrobeRedisAutoConfiguration {
         @Bean
         @ConditionalOnMissingBean
         public StrobeReactiveCacheController strobeReactiveCacheController(
-                StrobeReactiveCacheService reactiveCacheService) {
-            return new StrobeReactiveCacheController(reactiveCacheService);
+                StrobeReactiveCacheService reactiveCacheService, StrobeWriteGuard writeGuard) {
+            return new StrobeReactiveCacheController(reactiveCacheService, writeGuard);
         }
     }
 }

@@ -2,6 +2,7 @@ package io.github.hichambenhsine.strobe.controller;
 
 import io.github.hichambenhsine.strobe.model.StrobeCircuitBreakerDto;
 import io.github.hichambenhsine.strobe.service.StrobeResilienceService;
+import io.github.hichambenhsine.strobe.service.StrobeWriteGuard;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -16,9 +17,11 @@ import java.util.List;
 public class StrobeResilienceController {
 
     private final StrobeResilienceService resilienceService;
+    private final StrobeWriteGuard writeGuard;
 
-    public StrobeResilienceController(StrobeResilienceService resilienceService) {
+    public StrobeResilienceController(StrobeResilienceService resilienceService, StrobeWriteGuard writeGuard) {
         this.resilienceService = resilienceService;
+        this.writeGuard = writeGuard;
     }
 
     /**
@@ -39,6 +42,7 @@ public class StrobeResilienceController {
      */
     @PostMapping("/circuit-breakers/{name}/reset")
     public ResponseEntity<StrobeCircuitBreakerDto> resetCircuitBreaker(@PathVariable("name") String name) {
+        writeGuard.assertWritable();
         return resilienceService.resetCircuitBreaker(name)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
@@ -55,6 +59,7 @@ public class StrobeResilienceController {
     public ResponseEntity<StrobeCircuitBreakerDto> transitionState(
             @PathVariable("name") String name,
             @RequestParam("state") String state) {
+        writeGuard.assertWritable();
         return resilienceService.transitionCircuitBreakerState(name, state)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
