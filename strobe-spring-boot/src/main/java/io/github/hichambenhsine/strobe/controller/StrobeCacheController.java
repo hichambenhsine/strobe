@@ -5,6 +5,7 @@ import io.github.hichambenhsine.strobe.model.StrobeCacheEntryDto;
 import io.github.hichambenhsine.strobe.model.StrobeCachePurgeResultDto;
 import io.github.hichambenhsine.strobe.model.StrobeCacheScanResultDto;
 import io.github.hichambenhsine.strobe.service.StrobeCacheService;
+import io.github.hichambenhsine.strobe.service.StrobeWriteGuard;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -20,9 +21,11 @@ import org.springframework.web.bind.annotation.*;
 public class StrobeCacheController {
 
     private final StrobeCacheService cacheService;
+    private final StrobeWriteGuard writeGuard;
 
-    public StrobeCacheController(StrobeCacheService cacheService) {
+    public StrobeCacheController(StrobeCacheService cacheService, StrobeWriteGuard writeGuard) {
         this.cacheService = cacheService;
+        this.writeGuard = writeGuard;
     }
 
     @GetMapping("/keys")
@@ -42,6 +45,7 @@ public class StrobeCacheController {
 
     @DeleteMapping("/entry")
     public ResponseEntity<Void> unlinkKey(@RequestParam("key") String key) {
+        writeGuard.assertWritable();
         boolean removed = cacheService.unlinkKey(key);
         return removed ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
     }
@@ -50,16 +54,12 @@ public class StrobeCacheController {
     public StrobeCachePurgeResultDto purgeByPattern(
             @RequestParam("pattern") String pattern,
             @RequestParam(value = "cursor", defaultValue = "0") String cursor) {
+        writeGuard.assertWritable();
         return cacheService.purgeByPattern(pattern, cursor);
     }
 
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ProblemDetail handleInvalidArgument(IllegalArgumentException ex) {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
-    }
-
-    @ExceptionHandler({DataAccessException.class, StrobeCacheUnavailableException.class})
-    public ProblemDetail handleCacheUnavailable(RuntimeException ex) {
+    @ExceptionHandler(DataAccessException.class)
+    public ProblemDetail handleRedisAccessFailure(DataAccessException ex) {
         return ProblemDetail.forStatusAndDetail(
                 HttpStatus.SERVICE_UNAVAILABLE,
                 "Cache datastore is currently unreachable"

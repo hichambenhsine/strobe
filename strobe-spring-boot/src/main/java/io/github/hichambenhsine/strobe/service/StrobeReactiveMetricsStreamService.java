@@ -15,14 +15,13 @@ import java.time.Duration;
 public class StrobeReactiveMetricsStreamService {
 
     private static final Logger log = LoggerFactory.getLogger(StrobeReactiveMetricsStreamService.class);
-    private static final Duration SAMPLE_INTERVAL = Duration.ofSeconds(2);
 
     private final StrobeMetricsCollector metricsCollector;
     private final Flux<StrobeJvmMetricsDto> sharedStream;
 
-    public StrobeReactiveMetricsStreamService(StrobeMetricsCollector metricsCollector) {
+    public StrobeReactiveMetricsStreamService(StrobeMetricsCollector metricsCollector, Duration sampleInterval) {
         this.metricsCollector = metricsCollector;
-        this.sharedStream = Flux.interval(SAMPLE_INTERVAL)
+        this.sharedStream = Flux.interval(sampleInterval)
                 .flatMap(tick -> collectSafely())
                 .publish()
                 .refCount(1);

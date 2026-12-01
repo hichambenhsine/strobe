@@ -3,11 +3,13 @@ package io.github.hichambenhsine.strobe.config;
 import io.github.hichambenhsine.strobe.capability.Resilience4jCapabilityContributor;
 import io.github.hichambenhsine.strobe.controller.StrobeResilienceController;
 import io.github.hichambenhsine.strobe.service.StrobeResilienceService;
+import io.github.hichambenhsine.strobe.service.StrobeWriteGuard;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.core.env.Environment;
@@ -27,6 +29,7 @@ import org.springframework.core.env.Environment;
 @AutoConfiguration
 @ConditionalOnWebApplication
 @ConditionalOnClass(name = "io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry")
+@ConditionalOnProperty(prefix = "strobe", name = "enabled", havingValue = "true", matchIfMissing = true)
 public class StrobeResilience4jAutoConfiguration {
 
     /**
@@ -52,8 +55,8 @@ public class StrobeResilience4jAutoConfiguration {
      */
     @Bean
     @ConditionalOnMissingBean
-    public StrobeResilienceController strobeResilienceController(StrobeResilienceService resilienceService) {
-        return new StrobeResilienceController(resilienceService);
+    public StrobeResilienceController strobeResilienceController(StrobeResilienceService resilienceService, StrobeWriteGuard writeGuard) {
+        return new StrobeResilienceController(resilienceService, writeGuard);
     }
 
     /**

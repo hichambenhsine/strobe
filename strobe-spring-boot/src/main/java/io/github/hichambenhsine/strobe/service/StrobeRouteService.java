@@ -16,6 +16,7 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class StrobeRouteService {
+    private static final java.util.Set<String> ALLOWED_URI_SCHEMES = java.util.Set.of("http", "https", "lb");
     private static final java.util.regex.Pattern PATH_PATTERN =
             java.util.regex.Pattern.compile("Paths:\\s*\\[([^\\]]+)\\]");
 
@@ -53,13 +54,26 @@ public class StrobeRouteService {
     }
 
     public StrobeRouteDto saveRoute(StrobeRouteDto route){
-        routesRegistry.put(route.id(), route);
+        validateRoutePayload(route);
+        StrobeRouteDto normalized = new StrobeRouteDto(
+                route.id().trim(),
+                route.uri().trim(),
+                route.path(),
+                route.predicates(),
+                route.filters(),
+                route.metadata(),
+                route.enabled()
+        );
+        routesRegistry.put(normalized.id(), normalized);
         publishRefreshEvent();
-        return route;
+        return normalized;
     }
 
     public boolean deleteRoute(String routeId){
-        boolean removed = routesRegistry.remove(routeId) != null;
+        if (routeId == null || routeId.isBlank()) {
+            throw new IllegalArgumentException("Route ID must not be blank");
+        }
+        boolean removed = routesRegistry.remove(routeId.trim()) != null;
         if(removed){
            publishRefreshEvent();
         }
@@ -67,7 +81,10 @@ public class StrobeRouteService {
     }
 
     public Optional<StrobeRouteDto> toggleRouteStatus(String routeId) {
-        StrobeRouteDto existing = routesRegistry.get(routeId);
+        if (routeId == null || routeId.isBlank()) {
+            throw new IllegalArgumentException("Route ID must not be blank");
+        }
+        StrobeRouteDto existing = routesRegistry.get(routeId.trim());
         if (existing == null) {
             return Optional.empty();
         }
@@ -80,7 +97,7 @@ public class StrobeRouteService {
                 existing.metadata(),
                 !existing.enabled());
 
-        routesRegistry.put(routeId, updated);
+        routesRegistry.put(existing.id(), updated);
         publishRefreshEvent();
         return Optional.of(updated);
     }
@@ -128,5 +145,31 @@ public class StrobeRouteService {
                 route.getMetadata() != null ? route.getMetadata() : Map.of(),
                 true
         );
+    }
+
+    private void validateRoutePayload(StrobeRouteDto route) {
+        if (route == null) {
+            throw new IllegalArgumentException("Route payload must not be null");
+        }
+        if (route.id() == null || route.id().isBlank()) {
+            throw new IllegalArgumentException("Route ID must not be blank");
+        }
+        if (route.uri() == null || route.uri().isBlank()) {
+            throw new IllegalArgumentException("Route URI must not be blank");
+        }
+
+        java.net.URI parsedUri = java.net.URI.create(route.uri().trim());
+        String scheme = parsedUri.getScheme();
+        if (scheme == null || !ALLOWED_URI_SCHEMES.contains(scheme.toLowerCase())) {
+            throw new IllegalArgumentException(
+                    "Unsupported route URI scheme: " + scheme + ". Allowed schemes: http, https, lb"
+            );
+        }
+
+        boolean hasAuthority = (parsedUri.getHost() != null && !parsedUri.getHost().isBlank())
+                || (parsedUri.getAuthority() != null && !parsedUri.getAuthority().isBlank());
+        if (!hasAuthority) {
+            throw new IllegalArgumentException("Route URI must specify a valid host or service authority");
+        }
     }
 }

@@ -4,10 +4,12 @@ import io.github.hichambenhsine.strobe.capability.SpringCloudGatewayCapabilityCo
 import io.github.hichambenhsine.strobe.controller.StrobeRouteController;
 import io.github.hichambenhsine.strobe.gateway.StrobeRouteDefinitionLocator;
 import io.github.hichambenhsine.strobe.service.StrobeRouteService;
+import io.github.hichambenhsine.strobe.service.StrobeWriteGuard;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.cloud.gateway.route.RouteLocator;
 import org.springframework.context.ApplicationEventPublisher;
@@ -28,6 +30,7 @@ import org.springframework.context.annotation.Bean;
 @AutoConfiguration
 @ConditionalOnClass(name = "org.springframework.cloud.gateway.event.RefreshRoutesEvent")
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.REACTIVE)
+@ConditionalOnProperty(prefix = "strobe", name = "enabled", havingValue = "true", matchIfMissing = true)
 public class StrobeSpringCloudGatewayAutoConfiguration {
 
     /**
@@ -53,8 +56,8 @@ public class StrobeSpringCloudGatewayAutoConfiguration {
      */
     @Bean
     @ConditionalOnMissingBean
-    public StrobeRouteController strobeRouteController(StrobeRouteService strobeRouteService) {
-        return new StrobeRouteController(strobeRouteService);
+    public StrobeRouteController strobeRouteController(StrobeRouteService strobeRouteService, StrobeWriteGuard writeGuard) {
+        return new StrobeRouteController(strobeRouteService, writeGuard);
     }
 
     /**
