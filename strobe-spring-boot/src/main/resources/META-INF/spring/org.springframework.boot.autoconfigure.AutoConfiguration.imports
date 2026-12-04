@@ -3,3 +3,5 @@ io.github.hichambenhsine.strobe.config.StrobeSpringCloudGatewayAutoConfiguration
 io.github.hichambenhsine.strobe.config.StrobeResilience4jAutoConfiguration
 io.github.hichambenhsine.strobe.config.StrobeRedisAutoConfiguration
 io.github.hichambenhsine.strobe.config.StrobeMetricsAutoConfiguration
+io.github.hichambenhsine.strobe.config.StrobeServletUiAutoConfiguration
+io.github.hichambenhsine.strobe.config.StrobeReactiveUiAutoConfiguration
