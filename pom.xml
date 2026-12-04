@@ -12,6 +12,7 @@
     <description>Unified Control &amp; Observability Plane for Spring Boot / Cloud</description>
 
     <modules>
+        <module>strobe-ui</module>
         <module>strobe-spring-boot</module>
         <module>strobe-spring-boot-starter</module>
         <module>strobe-sample-mvc</module>
