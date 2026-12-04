@@ -37,3 +37,6 @@ node_modules/
 dist/
 .angular/
 node/
+
+# Compiled Strobe UI static bundle embedded during Maven build
+strobe-spring-boot/src/main/resources/static/strobe/
