@@ -1,0 +1,85 @@
+<div class="shell">
+  <!-- Sticky Topbar -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand">
+        <span class="brand-mark">ST</span>
+        <span class="brand-name">Strobe</span>
+      </div>
+      <span class="divider">/</span>
+      <span class="app-name">{{ store.applicationName() }}</span>
+
+      @if (store.targets().length > 1) {
+        <select
+          class="target-select"
+          [value]="store.selectedPrefix()"
+          (change)="onTargetChange($event)"
+          aria-label="Target Microservice">
+          @for (target of store.targets(); track target.id) {
+            <option [value]="target.prefix">{{ target.label }}</option>
+          }
+        </select>
+      }
+    </div>
+
+    <div class="topbar-right">
+      @if (store.readOnly()) {
+        <span class="pill pill-readonly">READ-ONLY MODE</span>
+      }
+      <button type="button" class="btn-outline" (click)="store.refreshCurrentContext()">
+        Refresh Context
+      </button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <!-- Adaptive Left Sidebar -->
+    <aside class="sidebar">
+      <div class="nav-section-label">Observability</div>
+      <nav class="nav-list">
+        <a routerLink="/telemetry" routerLinkActive="active" class="nav-item">
+          <span>System Telemetry</span>
+        </a>
+
+        @if (store.metricsEnabled()) {
+          <a routerLink="/metrics" routerLinkActive="active" class="nav-item">
+            <span>Live Metrics</span>
+          </a>
+        }
+      </nav>
+
+      @if (store.gatewayEnabled() || store.resilienceEnabled() || store.cacheEnabled()) {
+        <div class="nav-section-label">Control Plane</div>
+        <nav class="nav-list">
+          @if (store.gatewayEnabled()) {
+            <a routerLink="/routes" routerLinkActive="active" class="nav-item">
+              <span>Gateway Routes</span>
+            </a>
+          }
+
+          @if (store.resilienceEnabled()) {
+            <a routerLink="/resilience" routerLinkActive="active" class="nav-item">
+              <span>Circuit Breakers</span>
+            </a>
+          }
+
+          @if (store.cacheEnabled()) {
+            <a routerLink="/cache" routerLinkActive="active" class="nav-item">
+              <span>Cache Inspector</span>
+            </a>
+          }
+        </nav>
+      }
+    </aside>
+
+    <!-- Main Content Viewport -->
+    <main class="viewport">
+      @if (store.error()) {
+        <div class="alert-error">
+          <strong>Connection Notice:</strong> {{ store.error() }}
+        </div>
+      }
+      <router-outlet />
+    </main>
+  </div>
+</div>
