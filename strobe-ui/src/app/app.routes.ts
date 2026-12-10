@@ -1,14 +1,11 @@
 import { Routes } from '@angular/router';
 import { PlaceholderView } from './components/placeholder-view/placeholder-view';
+import {TelemetryView} from './components/telemetry-view/telemetry-view';
 
 export const routes: Routes = [
   {
     path: 'telemetry',
-    component: PlaceholderView,
-    data: {
-      title: 'System Telemetry',
-      description: 'Actuator health diagnostics and host build information'
-    }
+    component: TelemetryView
   },
   {
     path: 'metrics',
