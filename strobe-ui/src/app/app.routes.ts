@@ -1,6 +1,8 @@
 import { Routes } from '@angular/router';
 import { PlaceholderView } from './components/placeholder-view/placeholder-view';
 import {TelemetryView} from './components/telemetry-view/telemetry-view';
+import {capabilityGuard} from './guards/capability.guard';
+import {MetricsView} from './components/metrics-view/metrics-view';
 
 export const routes: Routes = [
   {
@@ -9,11 +11,8 @@ export const routes: Routes = [
   },
   {
     path: 'metrics',
-    component: PlaceholderView,
-    data: {
-      title: 'Live JVM Metrics',
-      description: 'Real-time Server-Sent Events stream for CPU, Heap, Threads and GC'
-    }
+    component: MetricsView,
+    canActivate: [capabilityGuard('metrics')]
   },
   {
     path: 'routes',

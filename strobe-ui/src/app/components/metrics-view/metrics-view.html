@@ -1,0 +1,108 @@
+<div class="metrics-page">
+  <div class="section-header">
+    <div>
+      <h2>Live JVM Metrics</h2>
+      <p class="subtitle">Real-time Server-Sent Events telemetry (60-sample rolling window)</p>
+    </div>
+
+    <div class="header-actions">
+      <span
+        class="stream-badge"
+        [class.badge-live]="stream.connected() && !stream.paused()"
+        [class.badge-paused]="stream.paused()"
+        [class.badge-offline]="!stream.connected()">
+        @if (stream.paused()) {
+          PAUSED
+        } @else if (stream.connected()) {
+          LIVE SSE
+        } @else {
+          CONNECTING
+        }
+      </span>
+
+      <button type="button" class="btn-outline" (click)="stream.togglePause()">
+        {{ stream.paused() ? 'Resume Stream' : 'Pause Stream' }}
+      </button>
+    </div>
+  </div>
+
+  @if (stream.error()) {
+    <div class="alert-error">{{ stream.error() }}</div>
+  }
+
+  @if (!stream.latest()) {
+    <div class="card state-box">Establishing SSE stream and awaiting initial JVM metrics sample...</div>
+  } @else if (stream.latest(); as m) {
+    <!-- Live SVG Time-Series Charts -->
+    <div class="charts-grid">
+      <div class="card">
+        <div class="card-header">
+          <h3>JVM Heap Utilization</h3>
+          <span class="metric-highlight">{{ m.heap.usagePercent.toFixed(1) }}%</span>
+        </div>
+        <div class="card-body">
+          <svg viewBox="0 0 600 160" class="sparkline-svg" preserveAspectRatio="none">
+            <line x1="0" y1="46" x2="600" y2="46" class="grid-line" />
+            <line x1="0" y1="80" x2="600" y2="80" class="grid-line" />
+            <line x1="0" y1="114" x2="600" y2="114" class="grid-line" />
+            <polygon [attr.points]="heapChart().areaPoints" class="area-heap" />
+            <polyline [attr.points]="heapChart().polylinePoints" class="line-heap" />
+          </svg>
+          <div class="chart-footer">
+            <span>Used: <strong>{{ formatBytes(m.heap.usedBytes) }}</strong></span>
+            <span>Committed: <strong>{{ formatBytes(m.heap.committedBytes) }}</strong></span>
+            <span>Max: <strong>{{ formatBytes(m.heap.maxBytes) }}</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3>Process CPU Load</h3>
+          <span class="metric-highlight">{{ m.cpu.processCpuPercent.toFixed(2) }}%</span>
+        </div>
+        <div class="card-body">
+          <svg viewBox="0 0 600 160" class="sparkline-svg" preserveAspectRatio="none">
+            <line x1="0" y1="46" x2="600" y2="46" class="grid-line" />
+            <line x1="0" y1="80" x2="600" y2="80" class="grid-line" />
+            <line x1="0" y1="114" x2="600" y2="114" class="grid-line" />
+            <polygon [attr.points]="cpuChart().areaPoints" class="area-cpu" />
+            <polyline [attr.points]="cpuChart().polylinePoints" class="line-cpu" />
+          </svg>
+          <div class="chart-footer">
+            <span>System CPU: <strong>{{ m.cpu.systemCpuPercent.toFixed(1) }}%</strong></span>
+            <span>Cores: <strong>{{ m.cpu.availableProcessors }}</strong></span>
+            <span>Samples: <strong>{{ stream.history().length }} / 60</strong></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- JVM Subsystem KPI Cards -->
+    <div class="kpi-grid">
+      <div class="card kpi-card">
+        <span class="kpi-title">Non-Heap Memory</span>
+        <span class="kpi-value">{{ formatBytes(m.nonHeap.usedBytes) }}</span>
+        <span class="kpi-sub">Committed: {{ formatBytes(m.nonHeap.committedBytes) }}</span>
+      </div>
+
+      <div class="card kpi-card">
+        <span class="kpi-title">JVM Threads</span>
+        <span class="kpi-value">{{ m.threads.liveCount }} live</span>
+        <span class="kpi-sub">Daemon: {{ m.threads.daemonCount }} | Peak: {{ m.threads.peakCount }}</span>
+      </div>
+
+      <div class="card kpi-card">
+        <span class="kpi-title">Garbage Collection</span>
+        <span class="kpi-value">{{ m.gc.totalCollections }} runs</span>
+        <span class="kpi-sub">Total Pause Time: {{ m.gc.totalTimeMs }} ms</span>
+      </div>
+
+      <div class="card kpi-card">
+        <span class="kpi-title">JVM Uptime</span>
+        <span class="kpi-value">{{ formatUptime(m.uptimeMs) }}</span>
+        <span class="kpi-sub">Sampled: {{ m.timestamp }}</span>
+      </div>
+    </div>
+  }
+</div>
