@@ -3,6 +3,7 @@ import { PlaceholderView } from './components/placeholder-view/placeholder-view'
 import {TelemetryView} from './components/telemetry-view/telemetry-view';
 import {capabilityGuard} from './guards/capability.guard';
 import {MetricsView} from './components/metrics-view/metrics-view';
+import {RouteManagerView} from './components/route-manager-view/route-manager-view';
 
 export const routes: Routes = [
   {
@@ -16,11 +17,8 @@ export const routes: Routes = [
   },
   {
     path: 'routes',
-    component: PlaceholderView,
-    data: {
-      title: 'Gateway Route Manager',
-      description: 'Dynamic Spring Cloud Gateway routing definitions and hot reloads'
-    }
+    component: RouteManagerView,
+    canActivate: [capabilityGuard('gateway')]
   },
   {
     path: 'resilience',
