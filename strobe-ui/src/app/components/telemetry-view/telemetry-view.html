@@ -1,0 +1,172 @@
+<div class="telemetry-page">
+  <div class="section-header">
+    <div>
+      <h2>System Telemetry &amp; Health</h2>
+      <p class="subtitle">HATEOAS Actuator health inspection and registered Strobe capabilities</p>
+    </div>
+    @if (store.hasHealthLink() || store.hasInfoLink()) {
+      <button type="button" class="btn-outline" (click)="refreshTelemetry()">Refresh Telemetry</button>
+    }
+  </div>
+
+  <!-- Actuator Health Section -->
+  @if (!store.actuatorEnabled()) {
+    <div class="notice-card">
+      <strong>Actuator Unavailable:</strong> Actuator telemetry is not exposed on this instance
+      (either absent, disabled, or isolated on a separate management port).
+    </div>
+  } @else if (!store.hasHealthLink()) {
+    <div class="notice-card">
+      <strong>Health Endpoint Not Exposed:</strong> Actuator is active on
+      <code class="mono-code">{{ store.actuatorBasePath() }}</code>, but the <code>health</code> link
+      is excluded from web exposure.
+    </div>
+  } @else if (healthLoading() && !healthData()) {
+    <div class="card state-box">Loading health diagnostics...</div>
+  } @else if (healthError()) {
+    <div class="alert-error">{{ healthError() }}</div>
+  } @else if (healthData(); as health) {
+    <div class="grid-two">
+      <!-- Global Status Card -->
+      <div class="card">
+        <div class="card-header">
+          <h3>Global System State</h3>
+          <span class="mono-tag">{{ store.actuatorBasePath() }}/health</span>
+        </div>
+        <div class="card-body status-center">
+          <span
+            class="status-pill-lg"
+            [class.pill-up]="health.status === 'UP'"
+            [class.pill-down]="health.status === 'DOWN' || health.status === 'OUT_OF_SERVICE'"
+            [class.pill-warn]="health.status !== 'UP' && health.status !== 'DOWN' && health.status !== 'OUT_OF_SERVICE'">
+            {{ health.status }}
+          </span>
+          <span class="muted-hint">
+            {{ health.status === 'UP' ? 'All monitored subsystems operational' : 'Degraded or unavailable subsystem detected' }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Disk Space Card -->
+      @if (diskMetrics(); as disk) {
+        <div class="card">
+          <div class="card-header">
+            <h3>Storage Health</h3>
+            <span class="mono-tag">{{ disk.usagePercent }}% used</span>
+          </div>
+          <div class="card-body">
+            <div class="progress-track">
+              <div
+                class="progress-fill"
+                [class.fill-warn]="disk.usagePercent >= 85 && disk.usagePercent < 95"
+                [class.fill-danger]="disk.usagePercent >= 95"
+                [style.width.%]="disk.usagePercent">
+              </div>
+            </div>
+            <div class="disk-grid">
+              <div>
+                <span class="disk-label">Used</span>
+                <span class="disk-val">{{ disk.usedGb }} GB</span>
+              </div>
+              <div>
+                <span class="disk-label">Free</span>
+                <span class="disk-val">{{ disk.freeGb }} GB</span>
+              </div>
+              <div>
+                <span class="disk-label">Total</span>
+                <span class="disk-val">{{ disk.totalGb }} GB</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- Subsystems Breakdown -->
+      <div class="card span-full">
+        <div class="card-header">
+          <h3>Subsystem Components</h3>
+          <span class="mono-tag">{{ subsystemList().length }} registered</span>
+        </div>
+        <div class="card-body">
+          @if (subsystemList().length === 0) {
+            <p class="muted-hint">
+              Component details are masked by host configuration (<code>management.endpoint.health.show-details</code>).
+            </p>
+          } @else {
+            <div class="row-list">
+              @for (sub of subsystemList(); track sub.name) {
+                <div class="list-row">
+                  <span class="mono-name">{{ sub.name }}</span>
+                  <span
+                    class="pill-sm"
+                    [class.pill-up]="sub.status === 'UP'"
+                    [class.pill-down]="sub.status !== 'UP'">
+                    {{ sub.status }}
+                  </span>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Build & Info Section -->
+  @if (store.hasInfoLink() && hasBuildOrGitInfo()) {
+    <div class="card">
+      <div class="card-header">
+        <h3>Application Build &amp; Git Metadata</h3>
+        <span class="mono-tag">{{ store.actuatorBasePath() }}/info</span>
+      </div>
+      <div class="card-body info-kv-grid">
+        @if (infoData()?.build; as build) {
+          <div class="kv-item">
+            <span class="kv-label">Artifact</span>
+            <code class="mono-code">{{ build.artifact || build.name || 'N/A' }}</code>
+          </div>
+          <div class="kv-item">
+            <span class="kv-label">Version</span>
+            <code class="mono-code">{{ build.version || 'N/A' }}</code>
+          </div>
+        }
+        @if (infoData()?.git; as git) {
+          <div class="kv-item">
+            <span class="kv-label">Git Branch</span>
+            <code class="mono-code">{{ git.branch || 'N/A' }}</code>
+          </div>
+          <div class="kv-item">
+            <span class="kv-label">Git Commit</span>
+            <code class="mono-code">{{ git.commit?.id || 'N/A' }}</code>
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- Strobe Capabilities Matrix -->
+  <div class="card">
+    <div class="card-header">
+      <h3>Registered Strobe Capabilities</h3>
+      <span class="mono-tag">{{ capabilityList().length }} active</span>
+    </div>
+    <div class="card-body">
+      <div class="row-list">
+        @for (cap of capabilityList(); track cap.key) {
+          <div class="list-row">
+            <div class="cap-left">
+              <span class="mono-name">{{ cap.key }}</span>
+              <span class="cap-meta">{{ cap.meta }}</span>
+            </div>
+            <span
+              class="pill-sm"
+              [class.pill-up]="cap.isPositive"
+              [class.pill-warn]="!cap.isPositive">
+              {{ cap.enabledLabel }}
+            </span>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+</div>
