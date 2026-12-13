@@ -1,8 +1,10 @@
 import { Routes } from '@angular/router';
-import { PlaceholderView } from './components/placeholder-view/placeholder-view';
 import {TelemetryView} from './components/telemetry-view/telemetry-view';
 import {capabilityGuard} from './guards/capability.guard';
 import {MetricsView} from './components/metrics-view/metrics-view';
+import {RouteManagerView} from './components/route-manager-view/route-manager-view';
+import {ResilienceView} from './components/resilience-view/resilience-view';
+import {CacheView} from './components/cache-view/cache-view';
 
 export const routes: Routes = [
   {
@@ -16,27 +18,18 @@ export const routes: Routes = [
   },
   {
     path: 'routes',
-    component: PlaceholderView,
-    data: {
-      title: 'Gateway Route Manager',
-      description: 'Dynamic Spring Cloud Gateway routing definitions and hot reloads'
-    }
+    component: RouteManagerView,
+    canActivate: [capabilityGuard('gateway')]
   },
   {
     path: 'resilience',
-    component: PlaceholderView,
-    data: {
-      title: 'Resilience & Circuit Breakers',
-      description: 'Resilience4j state machine inspection and manual overrides'
-    }
+    component: ResilienceView,
+    canActivate: [capabilityGuard('resilience')]
   },
   {
     path: 'cache',
-    component: PlaceholderView,
-    data: {
-      title: 'Redis Cache Inspector',
-      description: 'Cursor-based SCAN exploration, multi-type inspection and UNLINK eviction'
-    }
+    component: CacheView,
+    canActivate: [capabilityGuard('cache')]
   },
   { path: '', redirectTo: 'telemetry', pathMatch: 'full' },
   { path: '**', redirectTo: 'telemetry' }

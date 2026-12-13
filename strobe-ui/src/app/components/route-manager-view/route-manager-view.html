@@ -1,0 +1,152 @@
+<div class="routes-page">
+  <div class="section-header">
+    <div>
+      <h2>Dynamic Route Manager</h2>
+      <p class="subtitle">Inspect active Spring Cloud Gateway routes and inject hot-reloaded definitions</p>
+    </div>
+
+    <div class="header-actions">
+      <button type="button" class="btn-outline" (click)="loadRoutes()">Refresh</button>
+      @if (!store.readOnly()) {
+        <button type="button" class="btn-primary" (click)="openModal()">+ New Route</button>
+      }
+    </div>
+  </div>
+
+  @if (error()) {
+    <div class="alert-error">{{ error() }}</div>
+  }
+
+  @if (loading()) {
+    <div class="card state-box">Querying Spring Cloud Gateway RouteLocator...</div>
+  } @else if (routes().length === 0) {
+    <div class="card state-box">No active routes discovered in Gateway.</div>
+  } @else {
+    <div class="card table-wrap">
+      <table class="data-table">
+        <thead>
+        <tr>
+          <th>Route ID &amp; Source</th>
+          <th>Inbound Path</th>
+          <th>Target URI</th>
+          <th>Predicates, Filters &amp; Metadata</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+        </thead>
+        <tbody>
+          @for (route of routes(); track route.id) {
+            <tr>
+              <td>
+                <div class="id-cell">
+                  <span class="mono-bold">{{ route.id }}</span>
+                  <span class="source-tag" [class.source-discovery]="isDiscoveryRoute(route)">
+                    {{ isDiscoveryRoute(route) ? 'DISCOVERY' : 'DYNAMIC' }}
+                  </span>
+                </div>
+              </td>
+              <td>
+                @if (route.path) {
+                  <code class="mono-code">{{ route.path }}</code>
+                } @else {
+                  <span class="muted-text">-</span>
+                }
+              </td>
+              <td>
+                <code class="mono-uri">{{ route.uri }}</code>
+              </td>
+              <td>
+                <div class="tag-list">
+                  @for (pred of route.predicates; track pred) {
+                    <span class="tag tag-pred">{{ pred }}</span>
+                  }
+                  @for (filt of route.filters; track filt) {
+                    <span class="tag tag-filt">{{ filt }}</span>
+                  }
+                  @for (meta of metadataEntries(route.metadata); track meta.key) {
+                    <span class="tag tag-meta">{{ meta.key }}: {{ meta.value }}</span>
+                  }
+                </div>
+              </td>
+              <td>
+                <span class="pill-sm" [class.pill-up]="route.enabled" [class.pill-down]="!route.enabled">
+                  {{ route.enabled ? 'ACTIVE' : 'DISABLED' }}
+                </span>
+              </td>
+              <td>
+                @if (store.readOnly() || isDiscoveryRoute(route)) {
+                  <span class="muted-text">Managed externally</span>
+                } @else {
+                  <div class="action-row">
+                    <button type="button" class="btn-sm" (click)="toggleRoute(route.id)">
+                      {{ route.enabled ? 'Disable' : 'Enable' }}
+                    </button>
+                    <button type="button" class="btn-sm btn-danger" (click)="deleteRoute(route.id)">
+                      Delete
+                    </button>
+                  </div>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  <!-- Route Creation Modal -->
+  @if (showModal()) {
+    <div class="modal-backdrop">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>Register Dynamic Gateway Route</h3>
+          <button type="button" class="close-btn" (click)="closeModal()">&times;</button>
+        </div>
+
+        <form [formGroup]="routeForm" (ngSubmit)="submitRoute()" class="modal-form">
+          @if (modalError()) {
+            <div class="alert-error">{{ modalError() }}</div>
+          }
+
+          <div class="field">
+            <label for="routeId">Route ID *</label>
+            <input id="routeId" type="text" formControlName="id" placeholder="e.g., httpbin-dynamic-route" />
+            @if (routeForm.get('id')?.touched && routeForm.get('id')?.invalid) {
+              <span class="field-err">Alphanumeric, hyphens, and underscores only.</span>
+            }
+          </div>
+
+          <div class="field">
+            <label for="targetUri">Target URI * (http, https, lb)</label>
+            <input id="targetUri" type="text" formControlName="uri" placeholder="e.g., https://httpbin.org" />
+            @if (routeForm.get('uri')?.touched && routeForm.get('uri')?.invalid) {
+              <span class="field-err">Must start with http://, https://, or lb://</span>
+            }
+          </div>
+
+          <div class="field">
+            <label for="inboundPath">Inbound Path Pattern *</label>
+            <input id="inboundPath" type="text" formControlName="path" placeholder="e.g., /httpbin/**" />
+          </div>
+
+          <div class="field">
+            <label for="predicates">Extra Predicates (comma-separated)</label>
+            <input id="predicates" type="text" formControlName="predicates" placeholder="e.g., Method=GET,POST" />
+          </div>
+
+          <div class="field">
+            <label for="filters">Gateway Filters (comma-separated)</label>
+            <input id="filters" type="text" formControlName="filters" placeholder="e.g., StripPrefix=1" />
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn-outline" (click)="closeModal()">Cancel</button>
+            <button type="submit" class="btn-primary" [disabled]="submitting()">
+              {{ submitting() ? 'Injecting...' : 'Inject Route' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+</div>
