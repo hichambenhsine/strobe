@@ -4,6 +4,7 @@ import {TelemetryView} from './components/telemetry-view/telemetry-view';
 import {capabilityGuard} from './guards/capability.guard';
 import {MetricsView} from './components/metrics-view/metrics-view';
 import {RouteManagerView} from './components/route-manager-view/route-manager-view';
+import {ResilienceView} from './components/resilience-view/resilience-view';
 
 export const routes: Routes = [
   {
@@ -22,11 +23,8 @@ export const routes: Routes = [
   },
   {
     path: 'resilience',
-    component: PlaceholderView,
-    data: {
-      title: 'Resilience & Circuit Breakers',
-      description: 'Resilience4j state machine inspection and manual overrides'
-    }
+    component: ResilienceView,
+    canActivate: [capabilityGuard('resilience')]
   },
   {
     path: 'cache',

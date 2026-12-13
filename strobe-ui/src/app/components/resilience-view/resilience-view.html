@@ -1,0 +1,132 @@
+<div class="resilience-page">
+  <div class="section-header">
+    <div>
+      <h2>Resilience &amp; Circuit Breakers</h2>
+      <p class="subtitle">Resilience4j state machine monitoring and manual runtime control</p>
+    </div>
+
+    <button type="button" class="btn-outline" (click)="loadCircuitBreakers()">Refresh</button>
+  </div>
+
+  @if (error()) {
+    <div class="alert-error">{{ error() }}</div>
+  }
+
+  @if (loading()) {
+    <div class="card state-box">Inspecting in-memory CircuitBreakerRegistry...</div>
+  } @else if (breakers().length === 0) {
+    <div class="card state-box">No circuit breakers registered in this runtime.</div>
+  } @else {
+    <div class="breaker-grid">
+      @for (cb of breakers(); track cb.name) {
+        <div class="card breaker-card">
+          <div class="card-header">
+            <div class="breaker-title">
+              <h3>{{ cb.name }}</h3>
+              <span class="service-tag">{{ cb.serviceName }}</span>
+            </div>
+
+            <span
+              class="state-pill"
+              [class.pill-closed]="cb.state === 'CLOSED'"
+              [class.pill-open]="cb.state === 'OPEN' || cb.state === 'FORCED_OPEN'"
+              [class.pill-half]="cb.state === 'HALF_OPEN'"
+              [class.pill-disabled]="cb.state === 'DISABLED'">
+              {{ cb.state }}
+            </span>
+          </div>
+
+          <div class="card-body">
+            <!-- Failure Rate Bar -->
+            <div class="rate-row">
+              <div class="rate-labels">
+                <span>Failure Rate</span>
+                <strong class="mono-val">{{ metricNumber(cb.metrics.failureRate).toFixed(1) }}%</strong>
+              </div>
+              <div class="rate-track">
+                <div
+                  class="rate-fill fill-danger"
+                  [style.width.%]="metricNumber(cb.metrics.failureRate)">
+                </div>
+              </div>
+            </div>
+
+            <!-- Slow Call Rate Bar -->
+            <div class="rate-row">
+              <div class="rate-labels">
+                <span>Slow Call Rate</span>
+                <strong class="mono-val">{{ metricNumber(cb.metrics.slowCallRate).toFixed(1) }}%</strong>
+              </div>
+              <div class="rate-track">
+                <div
+                  class="rate-fill fill-warn"
+                  [style.width.%]="metricNumber(cb.metrics.slowCallRate)">
+                </div>
+              </div>
+            </div>
+
+            <!-- Sliding Window Counters -->
+            <div class="counters-grid">
+              <div class="counter-box">
+                <span class="c-label">Buffered</span>
+                <span class="c-val">{{ metricNumber(cb.metrics.bufferedCalls) }}</span>
+              </div>
+              <div class="counter-box">
+                <span class="c-label">Failed</span>
+                <span class="c-val text-danger">{{ metricNumber(cb.metrics.failedCalls) }}</span>
+              </div>
+              <div class="counter-box">
+                <span class="c-label">Slow</span>
+                <span class="c-val">{{ metricNumber(cb.metrics.slowCalls) }}</span>
+              </div>
+            </div>
+
+            @if (extraMetrics(cb.metrics).length > 0) {
+              <div class="extra-tags">
+                @for (extra of extraMetrics(cb.metrics); track extra.key) {
+                  <span class="extra-tag">{{ extra.key }}: {{ extra.value }}</span>
+                }
+              </div>
+            }
+          </div>
+
+          @if (!store.readOnly()) {
+            <div class="card-footer">
+              <button
+                type="button"
+                class="btn-sm btn-reset"
+                [disabled]="busyBreaker() === cb.name"
+                (click)="resetBreaker(cb.name)">
+                Reset
+              </button>
+
+              <div class="override-group">
+                <button
+                  type="button"
+                  class="btn-sm"
+                  [disabled]="busyBreaker() === cb.name || cb.state === 'CLOSED'"
+                  (click)="forceTransition(cb.name, 'CLOSED')">
+                  Close
+                </button>
+                <button
+                  type="button"
+                  class="btn-sm btn-danger"
+                  [disabled]="busyBreaker() === cb.name || cb.state === 'FORCED_OPEN'"
+                  (click)="forceTransition(cb.name, 'FORCED_OPEN')">
+                  Force Open
+                </button>
+                <button
+                  type="button"
+                  class="btn-sm"
+                  [disabled]="busyBreaker() === cb.name || cb.state === 'DISABLED'"
+                  (click)="forceTransition(cb.name, 'DISABLED')">
+                  Disable
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+</div>
